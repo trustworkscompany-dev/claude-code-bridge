@@ -553,11 +553,27 @@ require_local_config() {
     say "  Add one and restart the daemon, or delete the file and re-run ./setup.sh" >&2
     exit 1
   fi
-  if [ -n "$PRIVATE_IP" ]; then
-    LOCAL_HOST="$PRIVATE_IP"
-  else
-    LOCAL_HOST="127.0.0.1"
-  fi
+  # Honour an explicit "bind" in config.json. Someone on WireGuard, a LAN, or
+  # any non-Tailscale network is told (by this script's own Tailscale warning)
+  # to pin "bind" to their private IP -- probing the Tailscale address here
+  # would then report a failure against a daemon that is perfectly healthy.
+  LOCAL_BIND="$(cfg_field "$CONFIG" bind)"
+  case "$LOCAL_BIND" in
+    ""|TAILSCALE)
+      if [ -n "$PRIVATE_IP" ]; then
+        LOCAL_HOST="$PRIVATE_IP"
+      else
+        LOCAL_HOST="127.0.0.1"
+      fi
+      ;;
+    0.0.0.0)
+      # The daemon refuses this, but never advertise it as a reachable address.
+      LOCAL_HOST="127.0.0.1"
+      ;;
+    *)
+      LOCAL_HOST="$LOCAL_BIND"
+      ;;
+  esac
   LOCAL_URL="http://$LOCAL_HOST:$LOCAL_PORT"
 }
 

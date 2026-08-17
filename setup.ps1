@@ -15,11 +15,6 @@
 #
 # On macOS and Linux use setup.sh instead.
 #
-# ASCII ONLY - do not add smart quotes, em dashes, arrows, or any other
-# non-ASCII character to this file. PowerShell reads .ps1 files as the system
-# ANSI code page (cp1252) unless there is a BOM, and a stray unicode character
-# silently corrupts strings or breaks parsing.
-#
 # SECURITY: the daemon this installs runs Claude Code turns with permission
 # prompts disabled. Anyone holding the shared key can execute code as you. Keep
 # the key secret and keep the daemon on a private network (Tailscale or similar).
@@ -34,6 +29,13 @@ param(
     [switch]$Uninstall,
     [switch]$Help
 )
+
+# ASCII ONLY - do not add smart quotes, em dashes, arrows, or any other
+# non-ASCII character to this file. PowerShell reads .ps1 files as the system
+# ANSI code page (cp1252) unless there is a BOM, and a stray unicode character
+# silently corrupts strings or breaks parsing. (Kept below the param block on
+# purpose: Usage() prints the leading comment block, and this note is for
+# maintainers, not users.)
 
 $ErrorActionPreference = "Stop"
 
@@ -715,10 +717,22 @@ function Require-LocalConfig() {
         Remove-SetupTemp
         exit 1
     }
-    if ($script:PrivateIp) {
-        $script:LocalHost = $script:PrivateIp
-    } else {
+    # Honour an explicit "bind" in config.json. Someone on WireGuard, a LAN, or
+    # any non-Tailscale network is told (by this script's own Tailscale warning)
+    # to pin "bind" to their private IP -- probing the Tailscale address here
+    # would then report a failure against a daemon that is perfectly healthy.
+    $LocalBind = Cfg-Field $Config "bind"
+    if ((-not $LocalBind) -or ($LocalBind -eq "TAILSCALE")) {
+        if ($script:PrivateIp) {
+            $script:LocalHost = $script:PrivateIp
+        } else {
+            $script:LocalHost = "127.0.0.1"
+        }
+    } elseif ($LocalBind -eq "0.0.0.0") {
+        # The daemon refuses this, but never advertise it as a reachable address.
         $script:LocalHost = "127.0.0.1"
+    } else {
+        $script:LocalHost = $LocalBind
     }
     $script:LocalUrl = "http://" + $script:LocalHost + ":" + $script:LocalPort
 }
