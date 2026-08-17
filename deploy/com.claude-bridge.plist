@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Template for the claude-bridge LaunchAgent.
+  deploy/install-macos.sh substitutes __LABEL__, __NODE__, __DAEMON__ and
+  __HOME__ and writes the result to ~/Library/LaunchAgents/com.claude-bridge.plist.
+  Do not load this file directly: the placeholders are not valid paths.
+
+  PATH below is deliberately explicit. launchd does not inherit your shell
+  environment, so nvm / homebrew directories are absent unless listed here.
+  The installer additionally pins the absolute `claude` path into config.json.
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>__LABEL__</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>__NODE__</string>
+        <string>__DAEMON__</string>
+    </array>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>StandardOutPath</key>
+    <string>__HOME__/.claude-bridge/launchd.log</string>
+    <key>StandardErrorPath</key>
+    <string>__HOME__/.claude-bridge/launchd.log</string>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin</string>
+        <key>HOME</key>
+        <string>__HOME__</string>
+    </dict>
+</dict>
+</plist>

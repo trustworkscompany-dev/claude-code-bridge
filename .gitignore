@@ -1,0 +1,30 @@
+# dependencies (there should be none, but never commit them)
+node_modules/
+
+# logs
+*.log
+logs/
+npm-debug.log*
+
+# secrets and local state
+.env
+.env.*
+*.local.json
+config.json
+client.json
+sessions.json
+transcript.jsonl
+.claude-bridge/
+.bridge-handoff/
+
+# OS junk
+.DS_Store
+._*
+Thumbs.db
+desktop.ini
+
+# editors
+.vscode/
+.idea/
+*.swp
+*~
