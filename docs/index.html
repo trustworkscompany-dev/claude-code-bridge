@@ -1,0 +1,1307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude OPP</title>
+<meta name="description" content="Claude OPP lets a Claude Code session on one machine dispatch a real headless turn to another machine on your private network, with tools, and get the result back.">
+<style>
+/* ---------- design tokens ---------- */
+:root {
+  /* spacing scale - only these values are used */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 16px;
+  --s4: 24px;
+  --s5: 32px;
+  --s6: 48px;
+  --s7: 80px;
+
+  /* type scale */
+  --f-hero: clamp(30px, 6.2vw, 46px);
+  --f-h2: clamp(23px, 3.4vw, 28px);
+  --f-h3: 18px;
+  --f-lead: clamp(17px, 2.2vw, 19px);
+  --f-body: 17px;
+  --f-small: 14px;
+  --f-mono: 13.5px;
+
+  --radius: 10px;
+  --radius-lg: 14px;
+  --maxw: 880px;
+  --measure: 68ch;
+
+  /* light palette */
+  --paper: #FFFFFF;
+  --ink: #0A0A0A;
+  --muted: #5F5F5F;
+  --rule: #E4E4E4;
+  --accent: #B8860B;
+  --terminal: #0A0A0A;
+  --termtext: #F0F0F0;
+  --ok: #2E7D32;
+  --warn: #B8860B;
+
+  --panel: #FFFFFF;
+  --accent-soft: rgba(201, 100, 66, 0.09);
+  --warn-soft: rgba(184, 134, 11, 0.08);
+  --on-accent: #FFFFFF;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #0A0A0A;
+    --ink: #F0F0F0;
+    --muted: #A3A3A3;
+    --rule: #262626;
+    --accent: #E5C158;
+    --terminal: #000000;
+    --termtext: #F0F0F0;
+    --ok: #6FBF73;
+    --warn: #E5C158;
+
+    --panel: #1C1C19;
+    --accent-soft: rgba(224, 138, 102, 0.11);
+    --warn-soft: rgba(212, 165, 55, 0.10);
+    --on-accent: #0A0A0A;
+  }
+}
+
+/* ---------- base ---------- */
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  font-size: var(--f-body);
+  line-height: 1.6;
+  overflow-wrap: break-word;
+}
+
+.wrap {
+  width: 100%;
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding-left: var(--s4);
+  padding-right: var(--s4);
+}
+
+h1, h2, h3 { line-height: 1.2; margin: 0; font-weight: 600; letter-spacing: -0.01em; }
+
+h2 {
+  font-size: var(--f-h2);
+  margin-bottom: var(--s3);
+}
+
+h3 {
+  font-size: var(--f-h3);
+  margin-bottom: var(--s2);
+}
+
+p { margin: 0 0 var(--s3) 0; }
+p:last-child { margin-bottom: 0; }
+
+.prose { max-width: var(--measure); }
+
+.lead {
+  font-size: var(--f-lead);
+  color: var(--muted);
+}
+
+.muted { color: var(--muted); }
+
+a { color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--accent-soft); }
+a:hover { border-bottom-color: var(--accent); }
+
+a:focus-visible,
+button:focus-visible,
+.btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: var(--s1);
+}
+
+code {
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 0.88em;
+  background: var(--accent-soft);
+  color: var(--ink);
+  padding: 1px var(--s1);
+  border-radius: var(--s1);
+}
+
+hr.rule {
+  border: 0;
+  border-top: 1px solid var(--rule);
+  margin: 0;
+}
+
+/* ---------- header ---------- */
+.site-header {
+  border-bottom: 1px solid var(--rule);
+}
+
+.site-header .wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding-top: var(--s3);
+  padding-bottom: var(--s3);
+}
+
+.wordmark {
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: var(--f-small);
+  color: var(--ink);
+  border-bottom: 0;
+  letter-spacing: 0;
+}
+
+.wordmark .dot { color: var(--accent); }
+
+.site-header nav {
+  display: flex;
+  gap: var(--s4);
+  font-size: var(--f-small);
+}
+
+.site-header nav a { color: var(--muted); border-bottom: 0; }
+.site-header nav a:hover { color: var(--accent); }
+
+/* ---------- sections ---------- */
+section { padding-top: var(--s7); padding-bottom: var(--s7); }
+
+.section-label {
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: var(--s2);
+}
+
+/* ---------- hero ---------- */
+.hero {
+  text-align: center;
+  padding-top: var(--s7);
+  padding-bottom: var(--s7);
+}
+
+.hero h1 {
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: var(--f-hero);
+  letter-spacing: -0.02em;
+  margin-bottom: var(--s4);
+}
+
+.hero h1 .dot { color: var(--accent); }
+
+.hero .tagline {
+  font-size: var(--f-lead);
+  max-width: 34ch;
+  margin: 0 auto var(--s4) auto;
+}
+
+.hero .sub {
+  font-size: var(--f-body);
+  color: var(--muted);
+  max-width: 56ch;
+  margin: 0 auto var(--s6) auto;
+}
+
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  justify-content: center;
+  margin-bottom: var(--s6);
+}
+
+.btn {
+  display: inline-block;
+  font-size: var(--f-small);
+  font-weight: 600;
+  line-height: 1.4;
+  padding: var(--s3) var(--s4);
+  border-radius: var(--radius);
+  border: 1px solid var(--accent);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.btn-primary:hover { opacity: 0.88; border-bottom-color: var(--accent); }
+
+.btn-secondary {
+  background: transparent;
+  color: var(--accent);
+}
+
+.btn-secondary:hover { background: var(--accent-soft); border-bottom-color: var(--accent); }
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  justify-content: center;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.badges li {
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 12px;
+  color: var(--muted);
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  padding: var(--s1) var(--s3);
+  background: var(--panel);
+}
+
+/* ---------- terminal ---------- */
+.term {
+  background: var(--terminal);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--rule);
+  overflow: hidden;
+  margin: 0 0 var(--s4) 0;
+}
+
+.term:last-child { margin-bottom: 0; }
+
+.term-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s2) var(--s3);
+  border-bottom: 1px solid rgba(232, 230, 223, 0.10);
+}
+
+.term-bar .dots { display: flex; gap: var(--s1); }
+
+.term-bar .dots i {
+  display: block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgba(232, 230, 223, 0.22);
+}
+
+.term-bar .name {
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 11.5px;
+  color: rgba(232, 230, 223, 0.55);
+  margin-left: var(--s2);
+}
+
+.term pre {
+  margin: 0;
+  padding: var(--s3);
+  overflow-x: auto;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: var(--f-mono);
+  line-height: 1.65;
+  color: var(--termtext);
+  tab-size: 2;
+}
+
+.term pre + pre { border-top: 1px solid rgba(232, 230, 223, 0.10); }
+
+.term .p { color: var(--accent); }
+.term .c { color: rgba(232, 230, 223, 0.48); }
+.term .g { color: var(--ok); }
+.term .y { color: var(--warn); }
+
+.caption {
+  font-size: var(--f-small);
+  color: var(--muted);
+  margin: 0 0 var(--s3) 0;
+  max-width: var(--measure);
+}
+
+/* ---------- cards ---------- */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--s3);
+}
+
+.card {
+  border: 1px solid var(--rule);
+  background: var(--panel);
+  border-radius: var(--radius);
+  padding: var(--s4);
+}
+
+.card h3 { margin-bottom: var(--s2); }
+
+.card p { font-size: var(--f-small); color: var(--muted); }
+
+/* ---------- pipeline ---------- */
+.flow { margin-bottom: var(--s5); }
+
+.flow-groups {
+  display: flex;
+  align-items: stretch;
+  gap: var(--s3);
+}
+
+.machine {
+  flex: 1 1 0;
+  min-width: 0;
+  border: 1px dashed var(--rule);
+  border-radius: var(--radius-lg);
+  padding: var(--s4) var(--s3) var(--s3) var(--s3);
+  position: relative;
+  display: flex;
+  align-items: stretch;
+}
+
+.machine > .machine-label {
+  position: absolute;
+  top: calc(-1 * var(--s2) - 2px);
+  left: var(--s3);
+  background: var(--paper);
+  padding: 0 var(--s2);
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.stages {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  width: 100%;
+  min-width: 0;
+}
+
+.stage {
+  flex: 1 1 0;
+  min-width: 0;
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  padding: var(--s3);
+}
+
+.stage .n {
+  display: inline-block;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 11px;
+  color: var(--on-accent);
+  background: var(--accent);
+  border-radius: 999px;
+  width: 18px;
+  height: 18px;
+  line-height: 18px;
+  text-align: center;
+  margin-bottom: var(--s2);
+}
+
+.stage .t {
+  display: block;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 13px;
+  color: var(--ink);
+  margin-bottom: var(--s1);
+  overflow-wrap: break-word;
+}
+
+.stage .c {
+  display: block;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.stage .note {
+  display: block;
+  margin-top: var(--s2);
+  padding-top: var(--s2);
+  border-top: 1px solid var(--rule);
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--muted);
+  overflow-wrap: break-word;
+}
+
+/* connectors: horizontal by default */
+.conn {
+  flex: 0 0 var(--s4);
+  align-self: center;
+  position: relative;
+  height: 2px;
+  background: var(--rule);
+}
+
+.conn::after {
+  content: "";
+  position: absolute;
+  right: -1px;
+  top: -4px;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  border-left: 7px solid var(--rule);
+}
+
+.conn-groups {
+  flex: 0 0 var(--s4);
+  align-self: center;
+}
+
+.flow-return {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s3);
+  margin-top: var(--s4);
+  border: 1px solid var(--rule);
+  background: var(--accent-soft);
+  border-radius: var(--radius);
+  padding: var(--s3);
+}
+
+.flow-return .n {
+  flex: 0 0 auto;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 11px;
+  color: var(--on-accent);
+  background: var(--accent);
+  border-radius: 999px;
+  width: 18px;
+  height: 18px;
+  line-height: 18px;
+  text-align: center;
+  margin-top: var(--s1);
+}
+
+.flow-return .body { min-width: 0; }
+
+.flow-return .t {
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 13px;
+}
+
+.flow-return .c {
+  display: block;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+/* ---------- usage guide ---------- */
+.task {
+  border-top: 1px solid var(--rule);
+  padding-top: var(--s4);
+  margin-top: var(--s4);
+}
+
+.task:first-of-type { border-top: 0; padding-top: 0; margin-top: 0; }
+
+.task > p { font-size: var(--f-small); color: var(--muted); max-width: var(--measure); }
+
+/* ---------- steps ---------- */
+.step { margin-bottom: var(--s6); }
+.step:last-child { margin-bottom: 0; }
+
+.step h3 { display: flex; align-items: baseline; gap: var(--s2); }
+
+.step h3 .n {
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 13px;
+  color: var(--accent);
+}
+
+.step p { font-size: var(--f-small); color: var(--muted); max-width: var(--measure); }
+
+/* ---------- security ---------- */
+.panel-warn {
+  border: 1px solid var(--warn);
+  border-left-width: 4px;
+  background: var(--warn-soft);
+  border-radius: var(--radius);
+  padding: var(--s4);
+}
+
+.panel-warn h3 { color: var(--warn); }
+
+.panel-warn > p:first-of-type { font-weight: 600; }
+
+.panel-warn ul { margin: 0; padding-left: var(--s4); }
+
+.panel-warn li { margin-bottom: var(--s3); max-width: var(--measure); }
+
+.panel-warn li:last-child { margin-bottom: 0; }
+
+.limits { margin: 0; padding-left: var(--s4); }
+.limits li { margin-bottom: var(--s3); max-width: var(--measure); }
+.limits li:last-child { margin-bottom: 0; }
+
+/* ---------- footer ---------- */
+.site-footer {
+  border-top: 1px solid var(--rule);
+  padding-top: var(--s6);
+  padding-bottom: var(--s6);
+  font-size: var(--f-small);
+  color: var(--muted);
+}
+
+.site-footer .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  justify-content: space-between;
+}
+
+/* ---------- responsive ---------- */
+@media (max-width: 860px) {
+  .cards { grid-template-columns: 1fr; }
+}
+
+/* intermediate: stack the two machine groups, keep stages side by side */
+@media (min-width: 701px) and (max-width: 860px) {
+  .flow-groups { display: block; }
+
+  .machine { display: block; margin-bottom: var(--s4); }
+  .machine:last-of-type { margin-bottom: 0; }
+
+  .conn-groups {
+    display: block;
+    width: 2px;
+    height: var(--s4);
+    margin: var(--s4) auto;
+  }
+
+  .conn-groups::after {
+    right: auto;
+    left: -4px;
+    top: auto;
+    bottom: -1px;
+    border-top: 7px solid var(--rule);
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-bottom: 0;
+  }
+}
+
+@media (max-width: 700px) {
+  :root { --s7: 56px; }
+
+  .wrap { padding-left: var(--s3); padding-right: var(--s3); }
+
+  .site-header .wrap { flex-direction: column; align-items: flex-start; gap: var(--s2); }
+
+  .btn { display: block; width: 100%; text-align: center; }
+  .btn-row { flex-direction: column; align-items: stretch; }
+
+  /* pipeline reflows to a vertical stack; connectors rotate with it */
+  .flow-groups { display: block; }
+
+  .machine { display: block; margin-bottom: var(--s4); }
+  .machine:last-of-type { margin-bottom: 0; }
+
+  .stages { display: block; }
+
+  .conn {
+    flex: none;
+    display: block;
+    width: 2px;
+    height: var(--s4);
+    margin: 0 auto;
+    background: var(--rule);
+  }
+
+  .conn::after {
+    right: auto;
+    left: -4px;
+    top: auto;
+    bottom: -1px;
+    border-top: 7px solid var(--rule);
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-bottom: 0;
+  }
+
+  .conn-groups { flex: none; display: block; height: var(--s4); margin: var(--s4) auto; }
+}
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="wordmark" href="#top">Claude OPP<span class="dot">.</span></a>
+    <nav>
+      <a href="#how">How it works</a>
+      <a href="#quickstart">Quickstart</a>
+      <a href="#usage">Usage</a>
+      <a href="#security">Security</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- ============ HERO ============ -->
+  <section class="hero">
+    <div class="wrap">
+      <h1>Claude OPP<span class="dot">.</span></h1>
+      <p class="tagline">One Claude Code session dispatches work to another machine.</p>
+      <p class="sub">
+        A small zero-dependency Node daemon on each machine. A session on machine A sends a
+        prompt to machine B, where it runs as a real headless Claude Code turn
+        (<code>claude -p</code>) inside a target repo, with tools. The result comes back to A.
+      </p>
+      <div class="btn-row">
+        <a class="btn btn-primary" href="https://github.com/trustworkscompany-dev/claude-opp">View on GitHub</a>
+        <a class="btn btn-secondary" href="#quickstart">Quickstart</a>
+      </div>
+      <ul class="badges">
+        <li>MIT</li>
+        <li>Node &gt;= 18</li>
+        <li>zero dependencies</li>
+        <li>macOS / Linux / Windows</li>
+      </ul>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <!-- ============ PROBLEM ============ -->
+  <section id="why">
+    <div class="wrap">
+      <p class="section-label">Why this exists</p>
+      <h2>It removes the copy-paste round trip</h2>
+      <p class="prose lead">
+        If you already run Claude Code on two machines, you know the loop: write the prompt on
+        one, paste it into the other, wait, paste the output back. The bridge deletes that loop.
+      </p>
+      <div class="cards" style="margin-top: var(--s5);">
+        <div class="card">
+          <h3>No shuttling text</h3>
+          <p>
+            The prompt is dispatched over your private network and the result is returned in
+            the same call. Nothing goes through your clipboard.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Real turns, not RPC</h3>
+          <p>
+            The remote side runs a full Claude Code turn with tools, in a real repo. It can
+            read files, run bash, and fan out its own subagents.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Memory that persists</h3>
+          <p>
+            The daemon resumes one session per repo plus label, so consecutive prompts against
+            the same thread share context.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <!-- ============ DEMO ============ -->
+  <section id="demo">
+    <div class="wrap">
+      <p class="section-label">See it work</p>
+      <h2>Dispatch a turn, get the answer</h2>
+      <p class="caption">
+        From your laptop to a build server. The header line reports the machine, repo, label,
+        session id and elapsed time; the trailer reports turns, context size and cost.
+      </p>
+
+      <div class="term">
+        <div class="term-bar">
+          <span class="dots"><i></i><i></i><i></i></span>
+          <span class="name">workstation</span>
+        </div>
+<pre><span class="p">$</span> node bridge/client.js run server --repo /home/you/projects/app "run the test suite and summarize the failures"</pre>
+<pre><span class="c">[server /home/you/projects/app label=default 6f1c1e0a-... 48213ms]</span>
+3 tests fail, all in tests/parser_test.js. Each one passes a bare string where
+the parser now expects a token array; the change landed in src/parser.js:88.
+Fix is mechanical: wrap the argument in tokenize().
+<span class="c">[label=default turns=4 ctx=41.2K cost=$0.31]</span></pre>
+      </div>
+
+      <h3 style="margin-top: var(--s6);">Watch a turn while it is in flight</h3>
+      <p class="caption">
+        <code>watch</code> redraws in place and shows what the remote session is doing right
+        now: files read, bash commands, subagents spawned, tool errors.
+      </p>
+
+      <div class="term">
+        <div class="term-bar">
+          <span class="dots"><i></i><i></i><i></i></span>
+          <span class="name">workstation</span>
+        </div>
+<pre><span class="p">$</span> node bridge/client.js watch server</pre>
+<pre>/ server (server)   active: 1   queued: 0
+
+  <span class="y">[RUNNING]</span> default  1m12s  tools:9  ctx 41.2K
+    repo: /home/you/projects/app
+    task: run the test suite and summarize the failures
+      . bash: npm test
+      . read tests/parser_test.js
+      . read src/parser.js
+      . subagent: Explore
+
+  recent:
+    <span class="g">ok</span>  docs  3m41s  tools:22
+
+  <span class="c">ctrl-c to stop watching (this does NOT stop the turns)</span></pre>
+      </div>
+
+      <p class="caption" style="margin-top: var(--s4); margin-bottom: 0;">
+        Ctrl-C stops watching. It does not stop the turns; they run on the remote daemon and
+        are unaffected by the watcher coming and going.
+      </p>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <!-- ============ HOW IT WORKS ============ -->
+  <section id="how">
+    <div class="wrap">
+      <p class="section-label">How it works</p>
+      <h2>Five stages, two machines</h2>
+      <p class="prose lead" style="margin-bottom: var(--s6);">
+        Both daemons are the same file (<code>bridge/daemon.js</code>, Node stdlib only). Every
+        machine can call every other machine; there is no server role and no client role.
+      </p>
+
+      <div class="flow">
+        <div class="flow-groups">
+
+          <div class="machine">
+            <span class="machine-label">machine A</span>
+            <div class="stages">
+              <div class="stage">
+                <span class="n">1</span>
+                <span class="t">Claude Code session</span>
+                <span class="c">You, or a model, decides the work belongs elsewhere.</span>
+              </div>
+              <div class="conn"></div>
+              <div class="stage">
+                <span class="n">2</span>
+                <span class="t">MCP / CLI</span>
+                <span class="c">bridge_run, or bridge/client.js. HTTP plus an x-bridge-key header.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="conn conn-groups"></div>
+
+          <div class="machine">
+            <span class="machine-label">machine B</span>
+            <div class="stages">
+              <div class="stage">
+                <span class="n">3</span>
+                <span class="t">daemon.js :4747</span>
+                <span class="c">Auth, per-repo queue, session store.</span>
+                <span class="note">sessions.json<br>repo + label -&gt; session id</span>
+              </div>
+              <div class="conn"></div>
+              <div class="stage">
+                <span class="n">4</span>
+                <span class="t">claude -p</span>
+                <span class="c">A real turn, real tools, cwd = the target repo.</span>
+                <span class="note">transcript watched live<br>-&gt; tools, ctx</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="flow-return">
+          <span class="n">5</span>
+          <div class="body">
+            <span class="t">result + context</span>
+            <span class="c">
+              Returned to machine A with the session id, elapsed time, turn count, true context
+              size and cost. If the session is over the rotation threshold, an explicit
+              rotation instruction comes with it.
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <h3>Sessions, labels and rotation</h3>
+      <div class="prose">
+        <p>
+          The daemon stores one Claude Code session id per repo path plus label and resumes it
+          with <code>--resume</code>. Before resuming it runs
+          <code>git rev-parse --abbrev-ref HEAD</code>: if the branch changed since the last
+          turn it starts a new session instead, because a context full of one branch is stale
+          and misleading on another. Non-git directories skip the check.
+        </p>
+        <p>
+          The default label is <code>default</code>, so anything that does not pass a label
+          behaves as if labels did not exist. Labels must match
+          <code>[A-Za-z0-9._-]</code> and be 1-64 characters. Do not create a second repo just
+          to get an isolated conversation; use a label per task.
+        </p>
+        <p>
+          Labels do not buy parallelism. The daemon's mutex is per repo, so turns against the
+          same repo queue FIFO regardless of label. The lock protects the shared git working
+          tree. Labels give separate memory, not concurrent writes.
+        </p>
+        <p>
+          Every turn reports the true current context size, read from the last assistant entry
+          in the session's own transcript, not from the aggregate <code>usage</code> object
+          (which sums every internal API call in the turn and therefore overstates a
+          tool-heavy turn badly). Aggregate usage is still correct for cost, and is reported
+          separately as <code>cost=</code>.
+        </p>
+        <p style="margin-bottom: 0;">
+          Per-machine state lives in <code>~/.claude-bridge/</code>:
+          <code>config.json</code>, <code>sessions.json</code>,
+          <code>transcript.jsonl</code>, <code>daemon.log</code>.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <!-- ============ QUICKSTART ============ -->
+  <section id="quickstart">
+    <div class="wrap">
+      <p class="section-label">Quickstart</p>
+      <h2>Install</h2>
+      <p class="prose lead" style="margin-bottom: var(--s6);">
+        Install the daemon on every machine that should be able to receive work, and the client
+        config on every machine that should be able to send it. Most people do both on both
+        machines. All machines share one key: generate it once on the first machine and reuse
+        it everywhere.
+      </p>
+
+      <h3 style="margin-bottom: var(--s4);">Requirements</h3>
+      <ul class="limits" style="margin-bottom: var(--s6);">
+        <li>Node.js 18 or newer on every machine.</li>
+        <li>
+          Claude Code installed <strong>and logged in</strong> on every machine that will run
+          turns. The daemon cannot log in for you. Verify with an actual turn, not with
+          <code>claude auth status</code>.
+        </li>
+        <li>
+          A private network between the machines: Tailscale, WireGuard, or any equivalent
+          overlay VPN. The daemon must never be reachable from the internet.
+        </li>
+      </ul>
+
+      <div class="step">
+        <h3><span class="n">01</span> Clone the repo on each machine</h3>
+        <div class="term">
+          <div class="term-bar">
+            <span class="dots"><i></i><i></i><i></i></span>
+            <span class="name">sh</span>
+          </div>
+<pre><span class="p">$</span> git clone https://github.com/trustworkscompany-dev/claude-opp.git
+<span class="p">$</span> cd claude-opp</pre>
+        </div>
+      </div>
+
+      <div class="step">
+        <h3><span class="n">02</span> Install the daemon</h3>
+        <p>
+          macOS installs a per-user launchd LaunchAgent, Linux a systemd user service, Windows
+          a Scheduled Task.
+        </p>
+        <div class="term">
+          <div class="term-bar">
+            <span class="dots"><i></i><i></i><i></i></span>
+            <span class="name">macOS</span>
+          </div>
+<pre><span class="p">$</span> bash deploy/install-macos.sh --root /home/you/projects</pre>
+        </div>
+        <div class="term">
+          <div class="term-bar">
+            <span class="dots"><i></i><i></i><i></i></span>
+            <span class="name">Linux</span>
+          </div>
+<pre><span class="p">$</span> bash deploy/install-linux.sh --root /home/you/projects</pre>
+        </div>
+        <div class="term">
+          <div class="term-bar">
+            <span class="dots"><i></i><i></i><i></i></span>
+            <span class="name">Windows (PowerShell)</span>
+          </div>
+<pre><span class="p">&gt;</span> powershell -ExecutionPolicy Bypass -File deploy\install-windows.ps1 -RepoRoot C:\Users\you\projects</pre>
+        </div>
+        <p>
+          On the first machine the installer generates a shared key with
+          <code>openssl rand -hex 24</code>, writes <code>~/.claude-bridge/config.json</code>
+          (mode 600), starts the daemon, health-checks it, and prints the key. Copy that key.
+          On every later machine, pass the same key so all daemons agree:
+        </p>
+        <div class="term">
+          <div class="term-bar">
+            <span class="dots"><i></i><i></i><i></i></span>
+            <span class="name">later machines</span>
+          </div>
+<pre><span class="p">$</span> bash deploy/install-linux.sh --key &lt;key-from-machine-1&gt; --root /home/you/projects</pre>
+<pre><span class="p">&gt;</span> powershell -ExecutionPolicy Bypass -File deploy\install-windows.ps1 -Key &lt;key-from-machine-1&gt; -RepoRoot C:\Users\you\projects</pre>
+        </div>
+        <p style="margin-bottom: 0;">
+          <code>--root</code> (<code>-RepoRoot</code> on Windows) sets
+          <code>allowedRoots</code>: turns can only run in repos under that directory. If you
+          omit it, the installer uses <code>~/projects</code> when that exists, and otherwise
+          refuses to install until you name a directory. It will not silently expose your whole
+          home directory. Read <a href="#security">Security</a> before you widen it.
+          Re-running an installer is safe; it leaves an existing config alone. Each installer
+          takes an uninstall flag (<code>--uninstall</code>, or <code>-Uninstall</code> on
+          Windows) that stops and removes the service but leaves your config and logs in place.
+        </p>
+      </div>
+
+      <div class="step">
+        <h3><span class="n">03</span> Write the client config on each calling machine</h3>
+        <p>
+          Create <code>~/.claude-bridge/client.json</code> (on Windows,
+          <code>%USERPROFILE%\.claude-bridge\client.json</code>). The names on the left are
+          what you type on the command line. Use the private network address of each machine,
+          never a public one.
+        </p>
+        <div class="term">
+          <div class="term-bar">
+            <span class="dots"><i></i><i></i><i></i></span>
+            <span class="name">client.json</span>
+          </div>
+<pre>{
+  "key": "&lt;the same shared key&gt;",
+  "machines": {
+    "workstation": "http://&lt;workstation-private-ip&gt;:4747",
+    "server": "http://&lt;server-private-ip&gt;:4747"
+  }
+}</pre>
+        </div>
+      </div>
+
+      <div class="step">
+        <h3><span class="n">04</span> Check it</h3>
+        <div class="term">
+          <div class="term-bar">
+            <span class="dots"><i></i><i></i><i></i></span>
+            <span class="name">sh</span>
+          </div>
+<pre><span class="p">$</span> node bridge/client.js health server
+<span class="p">$</span> node bridge/client.js run server --repo /home/you/projects/app "say OK"</pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <!-- ============ USAGE ============ -->
+  <section id="usage">
+    <div class="wrap">
+      <p class="section-label">Usage guide</p>
+      <h2>Organized by what you want to do</h2>
+      <p class="prose lead" style="margin-bottom: var(--s6);">
+        Exit codes: <code>0</code> turn completed, <code>1</code> turn returned an error,
+        <code>2</code> transport, auth or config failure.
+      </p>
+
+      <div class="task">
+        <h3>Dispatch a turn and wait for it</h3>
+        <p>Continues that repo's default session.</p>
+        <div class="term">
+          <div class="term-bar"><span class="dots"><i></i><i></i><i></i></span><span class="name">sh</span></div>
+<pre><span class="p">$</span> node bridge/client.js run server --repo /home/you/projects/app "run the release checks"</pre>
+        </div>
+      </div>
+
+      <div class="task">
+        <h3>Fire and forget, then poll a job id</h3>
+        <p>
+          <code>--no-wait</code> returns immediately with a job id. A wait timeout returns one
+          too, so poll instead of resending.
+        </p>
+        <div class="term">
+          <div class="term-bar"><span class="dots"><i></i><i></i><i></i></span><span class="name">sh</span></div>
+<pre><span class="p">$</span> node bridge/client.js run server --repo /home/you/projects/app --no-wait "list failing tests"
+<span class="p">$</span> node bridge/client.js job server &lt;jobId&gt;</pre>
+        </div>
+      </div>
+
+      <div class="task">
+        <h3>Watch a running turn</h3>
+        <p>
+          The daemon runs claude with <code>--output-format stream-json --verbose</code>,
+          captures the event stream per job, and serves it at <code>GET /jobs</code>. Against a
+          daemon too old to have <code>/jobs</code>, <code>watch</code> says so and exits
+          instead of failing obscurely.
+        </p>
+        <div class="term">
+          <div class="term-bar"><span class="dots"><i></i><i></i><i></i></span><span class="name">sh</span></div>
+<pre><span class="p">$</span> node bridge/client.js watch server              <span class="c"># refresh every 2s</span>
+<span class="p">$</span> node bridge/client.js watch server --interval 5</pre>
+        </div>
+      </div>
+
+      <div class="task">
+        <h3>Run many threads in one repo</h3>
+        <p>
+          Two independent conversations with separate memory inside the same working tree.
+          They still serialize against each other, because the mutex is per repo.
+        </p>
+        <div class="term">
+          <div class="term-bar"><span class="dots"><i></i><i></i><i></i></span><span class="name">sh</span></div>
+<pre><span class="p">$</span> node bridge/client.js run server --repo /home/you/projects/app --label api "..."
+<span class="p">$</span> node bridge/client.js run server --repo /home/you/projects/app --label docs "..."</pre>
+        </div>
+      </div>
+
+      <div class="task">
+        <h3>Pick a cheaper model for mechanical work</h3>
+        <p>
+          Both machines bill the same subscription. Route searches, bulk reads and log grovels
+          to a cheap model, or set <code>defaultModel</code> on the machine that mostly does
+          mechanical work.
+        </p>
+        <div class="term">
+          <div class="term-bar"><span class="dots"><i></i><i></i><i></i></span><span class="name">sh</span></div>
+<pre><span class="p">$</span> node bridge/client.js run server --repo /home/you/projects/app \
+    --model claude-haiku-4-5-20251001 --new --no-wait "list failing tests"</pre>
+        </div>
+      </div>
+
+      <div class="task">
+        <h3>Give a long turn more time</h3>
+        <p>
+          <code>--timeout</code> is the client's wait in seconds (default 600). The hard
+          wall-clock limit is <code>maxTurnMs</code> on the remote daemon (default 90 minutes);
+          a long job needs that raised too, not just a longer client wait.
+        </p>
+        <div class="term">
+          <div class="term-bar"><span class="dots"><i></i><i></i><i></i></span><span class="name">sh</span></div>
+<pre><span class="p">$</span> node bridge/client.js run server --repo /home/you/projects/app --timeout 3600 "refactor the parser"</pre>
+        </div>
+      </div>
+
+      <div class="task">
+        <h3>Rotate a full session with a handoff doc</h3>
+        <p>
+          At <code>rotateWarnTokens</code> (default 100000) the CLI prints a
+          <code>ROTATE:</code> line and <code>sessions</code> marks over-threshold rows with a
+          leading <code>!</code>. Resetting throws the memory away, so hand it to the repo
+          first. Name the doc after the label: one path per thread, or they overwrite each
+          other.
+        </p>
+        <div class="term">
+          <div class="term-bar"><span class="dots"><i></i><i></i><i></i></span><span class="name">sh</span></div>
+<pre><span class="c"># 1. ask the same label to write its memory into the repo</span>
+<span class="p">$</span> node bridge/client.js run server --repo /home/you/projects/app --label api \
+    "Write .bridge-handoff/api.md in this repo (create the dir if needed): current state, decisions and rationale, open questions, next steps, relevant file paths."
+
+<span class="c"># 2. reset that label</span>
+<span class="p">$</span> node bridge/client.js reset server --repo /home/you/projects/app --label api
+
+<span class="c"># 3. start fresh and point the new session at the doc</span>
+<span class="p">$</span> node bridge/client.js run server --repo /home/you/projects/app --label api \
+    "Read .bridge-handoff/api.md, then continue with the next step."</pre>
+        </div>
+      </div>
+
+      <div class="task">
+        <h3>Housekeeping</h3>
+        <p>
+          <code>--all-labels</code> drops every session for a repo at once and reports how many
+          were dropped. Use it when you are done with a repo entirely, not as part of a
+          rotation.
+        </p>
+        <div class="term">
+          <div class="term-bar"><span class="dots"><i></i><i></i><i></i></span><span class="name">sh</span></div>
+<pre><span class="p">$</span> node bridge/client.js health server
+<span class="p">$</span> node bridge/client.js sessions server
+<span class="p">$</span> node bridge/client.js reset server --repo /home/you/projects/app
+<span class="p">$</span> node bridge/client.js reset server --repo /home/you/projects/app --label ci-triage
+<span class="p">$</span> node bridge/client.js reset server --repo /home/you/projects/app --all-labels
+
+<span class="c"># prompt from stdin; raw JSON output</span>
+<span class="p">$</span> echo "summarize recent commits" | node bridge/client.js run server \
+    --repo /home/you/projects/app --stdin --json</pre>
+        </div>
+      </div>
+
+      <div class="task">
+        <h3>Drive it from inside Claude Code (MCP)</h3>
+        <p>
+          Register the MCP server once. The other machine then becomes a callable tool.
+        </p>
+        <div class="term">
+          <div class="term-bar"><span class="dots"><i></i><i></i><i></i></span><span class="name">sh</span></div>
+<pre><span class="p">$</span> claude mcp add bridge -- node /home/you/claude-opp/bridge/mcp_server.js
+
+<span class="c"># on Windows</span>
+<span class="p">$</span> claude mcp add bridge -- node C:/Users/you/claude-opp/bridge/mcp_server.js</pre>
+        </div>
+        <p style="margin-top: var(--s4);">That exposes five tools to the session:</p>
+        <ul class="limits">
+          <li>
+            <code>bridge_run</code> - run a remote turn.
+            <code>{machine, repo, prompt, model?, session_label?, new_session?, timeout_sec?}</code>.
+            Returns the remote result text after a header line such as
+            <code>[server /home/you/projects/app label=ci-triage session=&lt;id&gt; 7710ms ctx=87.0K turns=12]</code>,
+            so the calling model always sees how full that session is. If the wait times out,
+            it returns the job id and says the job is still running.
+          </li>
+          <li><code>bridge_job</code> - poll a job by id.</li>
+          <li>
+            <code>bridge_sessions</code> - list stored sessions on a machine (repo, label,
+            turns, context size, cost, last update), plus the rotation threshold and which
+            sessions are over it.
+          </li>
+          <li><code>bridge_health</code> - daemon health, claude version, active and queued jobs.</li>
+          <li>
+            <code>bridge_reset</code> - drop a stored session.
+            <code>{machine, repo, session_label?, all_labels?}</code>.
+          </li>
+        </ul>
+        <p style="margin-top: var(--s4); margin-bottom: 0;">
+          A dispatched prompt runs as a full Claude Code turn, so it can tell the remote
+          session to fan out its own subagents. One call can become a whole remote agent tree,
+          which is much cheaper than many round trips across the bridge.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <!-- ============ SECURITY ============ -->
+  <section id="security">
+    <div class="wrap">
+      <p class="section-label">Security</p>
+      <h2>This daemon is remote code execution by design</h2>
+
+      <div class="panel-warn">
+        <h3>Read this before you install it</h3>
+        <p>
+          An authenticated request runs <code>claude</code> with your credentials, on your
+          machine, inside one of your repos, with tools enabled and - in the default
+          configuration - <code>--dangerously-skip-permissions</code>. Anyone who can reach the
+          port and knows the key can read, write, and execute anything reachable from
+          <code>allowedRoots</code>.
+        </p>
+        <p>
+          That is why <code>allowedRoots</code> is your real blast-radius control. Pointing it
+          at <code>$HOME</code> means any machine holding the shared key can read and write
+          your SSH keys, cloud credentials, and browser data. That may be an acceptable trade
+          on a private tailnet you fully control. Make it deliberately, not by accident.
+        </p>
+        <p>Rules to follow:</p>
+        <ul>
+          <li>
+            <strong>Private network only.</strong> Bind to a Tailscale or VPN address. Never
+            bind <code>0.0.0.0</code>. Never port-forward it, never put it behind a public
+            reverse proxy, never expose it with Tailscale Funnel or an equivalent.
+          </li>
+          <li>
+            <strong>The shared key is the only authentication.</strong> There are no users,
+            roles, or scopes. Every request, including <code>/health</code>, must carry
+            <code>x-bridge-key</code>; everything else gets a 401, compared in constant time.
+            Treat the key like an SSH private key: keep it out of shell history and out of any
+            repo. It lives in plaintext in <code>config.json</code> and
+            <code>client.json</code>, so keep those mode 600.
+          </li>
+          <li>
+            <strong>Narrow <code>allowedRoots</code>.</strong> Point it at a projects
+            directory, not at your home directory or <code>/</code>.
+          </li>
+          <li>
+            <strong>Do not "harden" it by deleting the permission flag.</strong> Headless
+            <code>claude -p</code> will sit waiting forever for a permission prompt that
+            nothing can answer, so removing the flag turns every turn into a hang until
+            <code>maxTurnMs</code>. If you want tighter safety, narrow
+            <code>allowedRoots</code>, or replace <code>permissionArgs</code> with an
+            alternative permission mode you have verified works headlessly.
+          </li>
+          <li>
+            <strong>Prefer a dedicated tailnet</strong> (or at least a tightly ACL'd one)
+            containing only the machines that need the bridge. Anyone else on the network is
+            one leaked key away from your shell.
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <!-- ============ LIMITATIONS ============ -->
+  <section id="limitations">
+    <div class="wrap">
+      <p class="section-label">Known limitations</p>
+      <h2>What it does not do</h2>
+      <ul class="limits">
+        <li>
+          <strong>Both machines bill the same Claude subscription.</strong> The bridge does not
+          give you more quota; it removes the friction that used to keep you from spending it.
+          It is easy to double your burn rate without noticing.
+        </li>
+        <li>
+          <strong>Labels isolate conversation, not Claude's memory tool.</strong> Project
+          memory is scoped to the working directory, so a turn told to "remember X" writes a
+          file that every label in that repo can see.
+        </li>
+        <li>
+          <strong>Turns on the same repo serialize.</strong> The mutex is per repo, across all
+          labels, because it protects the git working tree. A queued turn waits.
+        </li>
+        <li>
+          <strong>Claude Code must be logged in on each machine, and
+          <code>claude auth status</code> lies.</strong> It can report
+          <code>loggedIn: true</code> from a stale credential record whose token is dead. The
+          only trustworthy check is running a real turn: <code>claude -p "say OK"</code>.
+        </li>
+        <li>
+          <strong>The claude npm package migrated to a native binary.</strong> Recent versions
+          move the executable to <code>~/.local/bin</code> and leave the npm package as a thin
+          wrapper with no <code>cli.js</code>. That migration can happen underneath a running
+          daemon, so the daemon probes the native path first. If it still cannot find claude,
+          pin <code>claudePath</code>.
+        </li>
+        <li>
+          <strong>A turn is killed at <code>maxTurnMs</code></strong> and returns an error with
+          a tail of stderr. Long jobs need a raised <code>maxTurnMs</code> on the remote
+          daemon, not just a longer client <code>--timeout</code>.
+        </li>
+        <li>
+          <strong>Changing branches starts a new session</strong> for that repo and label, by
+          design.
+        </li>
+      </ul>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>MIT licensed. Zero npm dependencies, ASCII only, Node 18 or newer.</span>
+    <a href="https://github.com/trustworkscompany-dev/claude-opp">github.com/trustworkscompany-dev/claude-opp</a>
+  </div>
+</footer>
+
+</body>
+</html>

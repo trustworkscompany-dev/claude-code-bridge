@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="520" viewBox="0 0 1200 520" role="img" aria-labelledby="t">
+  <title id="t">How Claude OPP works: session, MCP or CLI, daemon, claude -p, result</title>
+  <defs>
+    <marker id="ah-accent" viewBox="0 0 10 10" refX="9" refY="5"
+            markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#B8860B"/>
+    </marker>
+    <marker id="ah-muted" viewBox="0 0 10 10" refX="9" refY="5"
+            markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#5F5F5F"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="520" fill="#FFFFFF"/>
+  <g fill="none" stroke="#5F5F5F" stroke-width="1.5" stroke-dasharray="6 5">
+    <rect x="35" y="128" width="412" height="190" rx="14"/>
+    <rect x="547" y="128" width="412" height="302" rx="14"/>
+  </g>
+  <g font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" fill="#0A0A0A">
+    <text x="35" y="118">machine A</text>
+    <text x="547" y="118">machine B</text>
+  </g>
+  <rect x="45" y="160" width="176" height="84" rx="10" fill="#FFFFFF" stroke="#E4E4E4" stroke-width="2"/>
+  <text x="133" y="208" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" fill="#0A0A0A">Claude Code session</text>
+  <text x="133" y="268" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" fill="#5F5F5F">on machine A</text>
+  <rect x="261" y="160" width="176" height="84" rx="10" fill="#FFFFFF" stroke="#E4E4E4" stroke-width="2"/>
+  <text x="349" y="208" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" fill="#0A0A0A">MCP / CLI</text>
+  <text x="349" y="268" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" fill="#5F5F5F">bridge_run</text>
+  <rect x="557" y="160" width="176" height="84" rx="10" fill="#FFFFFF" stroke="#E4E4E4" stroke-width="2"/>
+  <text x="645" y="208" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" fill="#0A0A0A">daemon.js :4747</text>
+  <text x="645" y="268" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" fill="#5F5F5F">auth, queue, session store</text>
+  <rect x="773" y="160" width="176" height="84" rx="10" fill="#FFFFFF" stroke="#E4E4E4" stroke-width="2"/>
+  <text x="861" y="208" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" fill="#0A0A0A">claude -p</text>
+  <text x="861" y="268" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" fill="#5F5F5F">real turn, real tools,</text>
+  <text x="861" y="290" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" fill="#5F5F5F">cwd = repo</text>
+  <rect x="989" y="160" width="176" height="84" rx="10" fill="#FFFFFF" stroke="#E4E4E4" stroke-width="2"/>
+  <text x="1077" y="208" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" fill="#0A0A0A">result + context</text>
+  <text x="1077" y="268" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" fill="#5F5F5F">returned to A</text>
+  <line x1="229" y1="202" x2="253" y2="202" stroke="#B8860B" stroke-width="2" marker-end="url(#ah-accent)"/>
+  <line x1="445" y1="202" x2="549" y2="202" stroke="#B8860B" stroke-width="2" marker-end="url(#ah-accent)"/>
+  <line x1="741" y1="202" x2="765" y2="202" stroke="#B8860B" stroke-width="2" marker-end="url(#ah-accent)"/>
+  <line x1="957" y1="202" x2="981" y2="202" stroke="#B8860B" stroke-width="2" marker-end="url(#ah-accent)"/>
+    <g stroke="#5F5F5F" fill="none" stroke-width="1.5">
+      <path d="M493.5 221.0 v-3 a3.5 3.5 0 0 1 7 0 v3"/>
+      <rect x="490.5" y="221.0" width="13" height="10" rx="2.5" fill="#5F5F5F" stroke="none"/>
+    </g>
+  <rect x="557" y="312" width="176" height="92" rx="10" fill="#E4E4E4"/>
+  <text x="573" y="340" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" fill="#B8860B">sessions.json</text>
+  <text x="573" y="362" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" fill="#5F5F5F">repo + label</text>
+  <text x="573" y="384" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" fill="#5F5F5F">-&gt; session id</text>
+  <rect x="773" y="312" width="176" height="92" rx="10" fill="#E4E4E4"/>
+  <text x="789" y="340" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" fill="#B8860B">transcript</text>
+  <text x="789" y="362" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" fill="#5F5F5F">watched live</text>
+  <text x="789" y="384" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" fill="#5F5F5F">-&gt; tools, ctx</text>
+</svg>
