@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# claude-bridge macOS installer -- per-user launchd LaunchAgent.
+# Claude OPP macOS installer -- per-user launchd LaunchAgent.
 #
 #   bash deploy/install-macos.sh                  install or re-install (idempotent)
 #   bash deploy/install-macos.sh --key <hex>      install using an existing shared key
 #   bash deploy/install-macos.sh --root <dir>     allow turns only under <dir> (default: $HOME/projects)
 #   bash deploy/install-macos.sh --uninstall      stop and remove the LaunchAgent
 #
-# SECURITY: the claude-bridge daemon executes `claude -p` turns on this machine
+# SECURITY: the Claude OPP daemon executes `claude -p` turns on this machine
 # on behalf of anyone who knows the shared key. That is remote code execution by
 # design. It must only ever listen on a private network (Tailscale or an
 # equivalent overlay/VPN). This installer never binds 0.0.0.0.
@@ -74,6 +74,69 @@ if [ -z "$CLAUDE_BIN" ]; then
   echo "  Then run 'claude' once and sign in -- the daemon cannot log in for you." >&2
   exit 1
 fi
+
+# ---------- does claude ACTUALLY run a turn? ----------
+# Non-fatal on purpose: installing before logging in is a legitimate order of
+# operations. But it must be loud, because the failure it prevents (every remote
+# turn hanging or 401ing) shows up much later and looks like a network problem.
+#
+# 'claude auth status' has been observed reporting a stale "logged in" against
+# credentials that fail on every real turn, so the only trustworthy check is
+# running a turn.
+CLAUDE_PROBE_TIMEOUT=120
+
+# run_with_timeout <seconds> <command...> -- returns the command's exit code, or
+# 124 if it had to be killed. Written by hand because macOS ships no `timeout`.
+run_with_timeout() {
+  local secs="$1"; shift
+  local waited=0 rc=0
+  "$@" &
+  local pid=$!
+  while kill -0 "$pid" 2>/dev/null; do
+    if [ "$waited" -ge "$secs" ]; then
+      kill -9 "$pid" 2>/dev/null || true
+      wait "$pid" 2>/dev/null || true
+      return 124
+    fi
+    sleep 1
+    waited=$((waited + 1))
+  done
+  wait "$pid" || rc=$?
+  return "$rc"
+}
+
+PROBE_OUT="$(mktemp "${TMPDIR:-/tmp}/claude-bridge-probe.XXXXXX")"
+claude_probe() { "$CLAUDE_BIN" -p "say OK" >"$PROBE_OUT" 2>&1; }
+PROBE_RC=0
+run_with_timeout "$CLAUDE_PROBE_TIMEOUT" claude_probe || PROBE_RC=$?
+if [ "$PROBE_RC" = "0" ] && [ -s "$PROBE_OUT" ]; then
+  echo "Claude Code login check: OK (a real turn completed)"
+else
+  echo
+  echo "############################################################"
+  if [ "$PROBE_RC" = "124" ]; then
+    echo "WARNING: 'claude -p \"say OK\"' did not finish in ${CLAUDE_PROBE_TIMEOUT}s."
+  else
+    echo "WARNING: 'claude -p \"say OK\"' failed (exit $PROBE_RC)."
+  fi
+  echo "Claude Code is installed here but could not complete a turn, so every"
+  echo "remote turn dispatched to this machine will hang or fail."
+  echo "The usual cause is that nobody is logged in here, or the login expired."
+  echo
+  echo "  Fix:  claude          then, inside it:  /login"
+  echo "        (a browser opens; a human must finish the sign-in)"
+  echo
+  echo "Note: 'claude auth status' can report a stale \"logged in\" and cannot be"
+  echo "trusted -- only a real turn proves it, which is what this check does."
+  echo "What the probe printed:"
+  sed -e 's/^/    /' "$PROBE_OUT" 2>/dev/null | head -n 8
+  echo
+  echo "Continuing with the install anyway. Log in, then verify with:"
+  echo "    claude -p \"say OK\""
+  echo "############################################################"
+  echo
+fi
+rm -f "$PROBE_OUT"
 
 # Blast-radius default. A turn runs with --dangerously-skip-permissions inside
 # allowedRoots, so defaulting to all of $HOME would expose ssh keys, cloud
@@ -213,7 +276,7 @@ BASE_URL="http://${REACHABLE:-<this-machine-private-ip>}:$PORT"
 
 echo
 echo "============================================================"
-echo "claude-bridge is installed on this machine."
+echo "Claude OPP is installed on this machine."
 echo
 echo "  Service : $LABEL (launchd, starts at login)"
 echo "  Node    : $NODE_BIN"

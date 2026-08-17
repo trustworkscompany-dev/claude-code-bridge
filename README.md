@@ -72,12 +72,79 @@ node bridge/client.js watch server
 
 ### Requirements
 
-- Node.js 18 or newer on every machine.
+- Node.js 18 or newer on every machine (install commands per platform:
+  [docs/PREREQUISITES.md](docs/PREREQUISITES.md)).
 - Claude Code installed **and logged in** on every machine that will run turns.
   The daemon cannot log in for you. Verify with an actual turn, not with
   `claude auth status` (see [Known limitations](#known-limitations-and-gotchas)).
+  (Install and sign-in steps: [docs/PREREQUISITES.md](docs/PREREQUISITES.md).)
 - A private network between the machines: Tailscale, WireGuard, or any
   equivalent overlay VPN. The daemon must never be reachable from the internet.
+  (Tailscale setup and the reachability check:
+  [docs/PREREQUISITES.md](docs/PREREQUISITES.md).)
+
+### Starting from nothing?
+
+If a machine has no Node, no Claude Code, and no Tailscale yet,
+[docs/PREREQUISITES.md](docs/PREREQUISITES.md) walks through all three per
+platform, each ending in a command that proves it worked. If you would rather
+not do it by hand, [SETUP-WITH-CLAUDE.md](SETUP-WITH-CLAUDE.md) is a runbook you
+paste into a Claude Code session on that machine and let it do the work.
+
+Two steps open a browser and a human has to finish them - `tailscale up` and
+Claude Code's `/login` - so no script and no agent can complete those for you.
+
+### Quick install (two machines, two copy-pasted lines)
+
+`setup.sh` (or `setup.ps1` on Windows) is the whole install. It checks
+everything first, installs nothing if a check fails, and verifies the finished
+pair by making the other machine run a real turn.
+
+**On machine 1:**
+
+```sh
+git clone https://github.com/trustworkscompany-dev/claude-opp.git
+cd claude-opp
+./setup.sh
+```
+
+It prints one line. Run that line on machine 2 (after cloning there):
+
+```sh
+./setup.sh --join <blob>
+```
+
+Machine 2 installs, pairs, runs a real round trip, and prints one last line to
+paste back on machine 1:
+
+```sh
+./setup.sh --peer <blob>
+```
+
+Done, and verified in both directions. On Windows use `setup.ps1` with
+`-Join` / `-Peer` instead.
+
+The blob carries the shared key, so send it over a channel you trust.
+
+**Before you start,** each machine needs Claude Code signed in once - a browser
+opens and a human has to finish it, so no script can do it for you:
+
+```sh
+claude
+```
+
+then `/login`. `setup.sh` checks this by running a real turn and refuses to
+install until it passes. If anything misbehaves later:
+
+```sh
+node bridge/client.js doctor
+```
+
+That checks Node, the claude binary, a real turn, your daemon config, the local
+daemon, and every configured peer, and names the fix for whatever fails.
+
+<details>
+<summary><b>Manual install (if you would rather do each step yourself)</b></summary>
 
 Install the daemon on every machine that should be able to *receive* work.
 Install the client config on every machine that should be able to *send* it.
@@ -163,9 +230,15 @@ network address of each machine, never a public one.
 ### 4. Check it
 
 ```sh
+node bridge/client.js doctor server
 node bridge/client.js health server
 node bridge/client.js run server --repo /home/you/projects/app "say OK"
 ```
+
+`doctor <machine>` also makes that peer run a real turn, which is the only way
+to prove the far side is genuinely working.
+
+</details>
 
 ## How it works
 

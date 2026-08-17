@@ -1,4 +1,4 @@
-# claude-bridge Windows installer (Scheduled Task).
+# Claude OPP Windows installer (Scheduled Task).
 #
 # ASCII ONLY - do not add smart quotes, em dashes, arrows, or any other
 # non-ASCII character to this file. PowerShell reads .ps1 files as the system
@@ -92,6 +92,80 @@ if (-not $ClaudePath) {
     Write-Host "  Then run 'claude' once in this account and sign in - the daemon"
     Write-Host "  cannot log in for you."
     exit 1
+}
+
+# ---------- does claude ACTUALLY run a turn? ----------
+# Non-fatal on purpose: installing before logging in is a legitimate order of
+# operations. But it must be loud, because the failure it prevents (every remote
+# turn hanging or 401ing) shows up much later and looks like a network problem.
+#
+# 'claude auth status' has been observed reporting a stale "logged in" against
+# credentials that fail on every real turn, so the only trustworthy check is
+# running a turn. A background job is used because the call operator handles
+# .exe, .cmd and .ps1 shims alike and Wait-Job gives a reliable timeout.
+$ClaudeProbeTimeout = 120
+$ProbeCode = 1
+$ProbeOut = ""
+$ProbeJob = $null
+try {
+    $ProbeJob = Start-Job -ScriptBlock {
+        param($bin)
+        $text = ""
+        try { $text = (& $bin -p "say OK" 2>&1 | Out-String) } catch { $text = ($_ | Out-String) }
+        $code = $LASTEXITCODE
+        if ($null -eq $code) { $code = 1 }
+        [pscustomobject]@{ Code = [int]$code; Out = [string]$text }
+    } -ArgumentList $ClaudePath
+} catch {
+    $ProbeJob = $null
+    $ProbeOut = "could not start the probe: " + $_.Exception.Message
+}
+if ($ProbeJob) {
+    $ProbeDone = Wait-Job -Job $ProbeJob -Timeout $ClaudeProbeTimeout
+    if (-not $ProbeDone) {
+        Stop-Job -Job $ProbeJob -ErrorAction SilentlyContinue
+        $ProbeCode = 124
+    } else {
+        $ProbeResult = Receive-Job -Job $ProbeJob -ErrorAction SilentlyContinue
+        if ($ProbeResult -is [System.Array]) { $ProbeResult = $ProbeResult | Select-Object -Last 1 }
+        if ($ProbeResult) {
+            $ProbeCode = [int]$ProbeResult.Code
+            $ProbeOut = [string]$ProbeResult.Out
+        }
+    }
+    Remove-Job -Job $ProbeJob -Force -ErrorAction SilentlyContinue
+}
+
+if ($ProbeCode -eq 0 -and $ProbeOut) {
+    Write-Host "Claude Code login check: OK (a real turn completed)"
+} else {
+    Write-Host ""
+    Write-Host "############################################################" -ForegroundColor Yellow
+    if ($ProbeCode -eq 124) {
+        Write-Host ("WARNING: 'claude -p ""say OK""' did not finish in " + $ClaudeProbeTimeout + "s.") -ForegroundColor Yellow
+    } else {
+        Write-Host ("WARNING: 'claude -p ""say OK""' failed (exit " + $ProbeCode + ").") -ForegroundColor Yellow
+    }
+    Write-Host "Claude Code is installed here but could not complete a turn, so every"
+    Write-Host "remote turn dispatched to this machine will hang or fail."
+    Write-Host "The usual cause is that nobody is logged in here, or the login expired."
+    Write-Host ""
+    Write-Host "  Fix:  claude          then, inside it:  /login"
+    Write-Host "        (a browser opens; a human must finish the sign-in)"
+    Write-Host ""
+    Write-Host "Note: 'claude auth status' can report a stale ""logged in"" and cannot be"
+    Write-Host "trusted - only a real turn proves it, which is what this check does."
+    Write-Host "What the probe printed:"
+    if ($ProbeOut) {
+        foreach ($line in (($ProbeOut -split "`r?`n") | Select-Object -First 8)) {
+            Write-Host ("    " + $line)
+        }
+    }
+    Write-Host ""
+    Write-Host "Continuing with the install anyway. Log in, then verify with:"
+    Write-Host "    claude -p ""say OK"""
+    Write-Host "############################################################" -ForegroundColor Yellow
+    Write-Host ""
 }
 
 # ---------- allowed roots ----------
@@ -236,7 +310,7 @@ if ($CheckedHost) {
 
 Write-Host ""
 Write-Host "============================================================"
-Write-Host "claude-bridge is installed on this machine."
+Write-Host "Claude OPP is installed on this machine."
 Write-Host ""
 Write-Host "  Task    : $TaskName (runs at logon)"
 Write-Host "  Node    : $NodePath"

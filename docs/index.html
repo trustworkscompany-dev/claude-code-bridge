@@ -43,7 +43,7 @@
   --warn: #B8860B;
 
   --panel: #FFFFFF;
-  --accent-soft: rgba(201, 100, 66, 0.09);
+  --accent-soft: rgba(184, 134, 11, 0.10);
   --warn-soft: rgba(184, 134, 11, 0.08);
   --on-accent: #FFFFFF;
 }
@@ -61,8 +61,8 @@
     --warn: #E5C158;
 
     --panel: #1C1C19;
-    --accent-soft: rgba(224, 138, 102, 0.11);
-    --warn-soft: rgba(212, 165, 55, 0.10);
+    --accent-soft: rgba(229, 193, 88, 0.12);
+    --warn-soft: rgba(229, 193, 88, 0.10);
     --on-accent: #0A0A0A;
   }
 }
@@ -284,7 +284,7 @@ section { padding-top: var(--s7); padding-bottom: var(--s7); }
   align-items: center;
   gap: var(--s2);
   padding: var(--s2) var(--s3);
-  border-bottom: 1px solid rgba(232, 230, 223, 0.10);
+  border-bottom: 1px solid rgba(240, 240, 240, 0.10);
 }
 
 .term-bar .dots { display: flex; gap: var(--s1); }
@@ -294,13 +294,13 @@ section { padding-top: var(--s7); padding-bottom: var(--s7); }
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: rgba(232, 230, 223, 0.22);
+  background: rgba(240, 240, 240, 0.22);
 }
 
 .term-bar .name {
   font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
   font-size: 11.5px;
-  color: rgba(232, 230, 223, 0.55);
+  color: rgba(240, 240, 240, 0.55);
   margin-left: var(--s2);
 }
 
@@ -315,10 +315,10 @@ section { padding-top: var(--s7); padding-bottom: var(--s7); }
   tab-size: 2;
 }
 
-.term pre + pre { border-top: 1px solid rgba(232, 230, 223, 0.10); }
+.term pre + pre { border-top: 1px solid rgba(240, 240, 240, 0.10); }
 
 .term .p { color: var(--accent); }
-.term .c { color: rgba(232, 230, 223, 0.48); }
+.term .c { color: rgba(240, 240, 240, 0.48); }
 .term .g { color: var(--ok); }
 .term .y { color: var(--warn); }
 
@@ -887,11 +887,75 @@ Fix is mechanical: wrap the argument in tokenize().
       <p class="section-label">Quickstart</p>
       <h2>Install</h2>
       <p class="prose lead" style="margin-bottom: var(--s6);">
-        Install the daemon on every machine that should be able to receive work, and the client
-        config on every machine that should be able to send it. Most people do both on both
-        machines. All machines share one key: generate it once on the first machine and reuse
-        it everywhere.
+        One script per machine, two copy-pasted lines total. It checks everything before it
+        touches anything, installs nothing if a check fails, and proves the finished pair works
+        by making the other machine run a real turn.
       </p>
+
+      <div class="step">
+        <h3><span class="n">00</span> Starting from nothing?</h3>
+        <p>
+          If a machine has no Node, no Claude Code and no Tailscale yet,
+          <a href="https://github.com/trustworkscompany-dev/claude-opp/blob/main/docs/PREREQUISITES.md">docs/PREREQUISITES.md</a>
+          walks through all three per platform, each ending in a command that proves it worked.
+          If you would rather not do it by hand,
+          <a href="https://github.com/trustworkscompany-dev/claude-opp/blob/main/SETUP-WITH-CLAUDE.md">SETUP-WITH-CLAUDE.md</a>
+          is a runbook you paste into a Claude Code session on that machine and let it do the
+          work.
+        </p>
+        <p style="margin-bottom: 0;">
+          Two steps open a browser and a human has to finish them -
+          <code>tailscale up</code> and Claude Code's <code>/login</code> - so no script and no
+          agent can complete those for you.
+        </p>
+      </div>
+
+      <div class="step">
+        <h3><span class="n">01</span> On machine 1</h3>
+        <div class="term">
+          <div class="term-bar">
+            <span class="dots"><i></i><i></i><i></i></span>
+            <span class="name">sh</span>
+          </div>
+<pre><span class="p">$</span> git clone https://github.com/trustworkscompany-dev/claude-opp.git
+<span class="p">$</span> cd claude-opp
+<span class="p">$</span> ./setup.sh</pre>
+        </div>
+        <p>It prints one line to run on machine 2.</p>
+      </div>
+
+      <div class="step">
+        <h3><span class="n">02</span> On machine 2</h3>
+        <div class="term">
+          <div class="term-bar">
+            <span class="dots"><i></i><i></i><i></i></span>
+            <span class="name">sh</span>
+          </div>
+<pre><span class="p">$</span> ./setup.sh --join &lt;blob&gt;</pre>
+        </div>
+        <p>
+          Installs, pairs, runs a real round trip, and prints one last line to paste back on
+          machine 1: <code>./setup.sh --peer &lt;blob&gt;</code>. Done, verified in both
+          directions. On Windows use <code>setup.ps1</code> with <code>-Join</code> and
+          <code>-Peer</code>. The blob carries the shared key, so send it over a channel you
+          trust.
+        </p>
+      </div>
+
+      <div class="step">
+        <h3><span class="n">03</span> If something breaks</h3>
+        <div class="term">
+          <div class="term-bar">
+            <span class="dots"><i></i><i></i><i></i></span>
+            <span class="name">sh</span>
+          </div>
+<pre><span class="p">$</span> node bridge/client.js doctor</pre>
+        </div>
+        <p>
+          Checks Node, the claude binary, a real turn, your daemon config, the local daemon,
+          and every configured peer, and names the fix for whatever fails.
+        </p>
+      </div>
 
       <h3 style="margin-bottom: var(--s4);">Requirements</h3>
       <ul class="limits" style="margin-bottom: var(--s6);">
@@ -908,7 +972,7 @@ Fix is mechanical: wrap the argument in tokenize().
       </ul>
 
       <div class="step">
-        <h3><span class="n">01</span> Clone the repo on each machine</h3>
+        <h3><span class="n">A</span> Clone the repo on each machine</h3>
         <div class="term">
           <div class="term-bar">
             <span class="dots"><i></i><i></i><i></i></span>
@@ -920,7 +984,7 @@ Fix is mechanical: wrap the argument in tokenize().
       </div>
 
       <div class="step">
-        <h3><span class="n">02</span> Install the daemon</h3>
+        <h3><span class="n">B</span> Install the daemon</h3>
         <p>
           macOS installs a per-user launchd LaunchAgent, Linux a systemd user service, Windows
           a Scheduled Task.
@@ -973,7 +1037,7 @@ Fix is mechanical: wrap the argument in tokenize().
       </div>
 
       <div class="step">
-        <h3><span class="n">03</span> Write the client config on each calling machine</h3>
+        <h3><span class="n">C</span> Write the client config on each calling machine</h3>
         <p>
           Create <code>~/.claude-bridge/client.json</code> (on Windows,
           <code>%USERPROFILE%\.claude-bridge\client.json</code>). The names on the left are
@@ -996,7 +1060,7 @@ Fix is mechanical: wrap the argument in tokenize().
       </div>
 
       <div class="step">
-        <h3><span class="n">04</span> Check it</h3>
+        <h3><span class="n">D</span> Check it</h3>
         <div class="term">
           <div class="term-bar">
             <span class="dots"><i></i><i></i><i></i></span>
