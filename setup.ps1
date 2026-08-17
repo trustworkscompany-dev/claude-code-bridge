@@ -609,17 +609,28 @@ function Invoke-ClaudeProbe {
     } catch {
         return @{ Code = 1; Out = "could not start the probe: " + $_.Exception.Message }
     }
-    $done = Wait-Job -Job $job -Timeout $TimeoutSec
-    if (-not $done) {
-        Stop-Job -Job $job -ErrorAction SilentlyContinue
+    # Everything from here on is wrapped: the job subsystem itself can fail
+    # (Receive-Job throws "The Persistence Path does not exist" when the user
+    # profile is unusual, for one), and a probe that cannot run must degrade to
+    # a readable message rather than dumping a PowerShell stack trace and
+    # killing setup via $ErrorActionPreference = "Stop".
+    try {
+        $done = Wait-Job -Job $job -Timeout $TimeoutSec
+        if (-not $done) {
+            Stop-Job -Job $job -ErrorAction SilentlyContinue
+            Remove-Job -Job $job -Force -ErrorAction SilentlyContinue
+            return @{ Code = 124; Out = "" }
+        }
+        $result = Receive-Job -Job $job -ErrorAction SilentlyContinue
         Remove-Job -Job $job -Force -ErrorAction SilentlyContinue
-        return @{ Code = 124; Out = "" }
+        if ($result -is [System.Array]) { $result = $result | Select-Object -Last 1 }
+        if ($null -eq $result) { return @{ Code = 1; Out = "" } }
+        return @{ Code = [int]$result.Code; Out = [string]$result.Out }
+    } catch {
+        try { Remove-Job -Job $job -Force -ErrorAction SilentlyContinue } catch { }
+        return @{ Code = 1; Out = ("could not read the probe result: " + $_.Exception.Message +
+            "`nRun this by hand to check the login: claude -p ""say OK""") }
     }
-    $result = Receive-Job -Job $job -ErrorAction SilentlyContinue
-    Remove-Job -Job $job -Force -ErrorAction SilentlyContinue
-    if ($result -is [System.Array]) { $result = $result | Select-Object -Last 1 }
-    if ($null -eq $result) { return @{ Code = 1; Out = "" } }
-    return @{ Code = [int]$result.Code; Out = [string]$result.Out }
 }
 
 # --------------------------------------------------------------- installer ---
