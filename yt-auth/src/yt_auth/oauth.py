@@ -110,16 +110,28 @@ def is_permanent_failure(message: str) -> bool:
 
 
 def _reason(exc: Exception) -> str:
-    """Flatten a Google exception into one short line with no token material."""
-    parts = []
-    for arg in getattr(exc, "args", ()):  # RefreshError carries (message, payload)
+    """Flatten a Google exception into one short line with no token material.
+
+    RefreshError carries (message, payload, retryable) and its message is
+    usually the rendered payload already, so identical or contained fragments
+    are dropped rather than printed twice.
+    """
+    parts: list[str] = []
+    for arg in getattr(exc, "args", ()):
         if isinstance(arg, str):
-            parts.append(arg)
+            candidate = arg
         elif isinstance(arg, dict):
             label = arg.get("error")
             detail = arg.get("error_description")
-            parts.append(": ".join(str(p) for p in (label, detail) if p))
-    text = " ".join(p for p in parts if p) or exc.__class__.__name__
+            candidate = ": ".join(str(p) for p in (label, detail) if p)
+        else:
+            continue
+        candidate = " ".join(candidate.split())
+        if candidate and not any(candidate in seen for seen in parts):
+            parts = [seen for seen in parts if seen not in candidate]
+            parts.append(candidate)
+
+    text = " ".join(parts) or exc.__class__.__name__
     return " ".join(text.split())[:300]
 
 

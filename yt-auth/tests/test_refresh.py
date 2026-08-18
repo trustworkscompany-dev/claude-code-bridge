@@ -195,6 +195,17 @@ class TestRefreshRecord:
         assert stored.last_error is None
         assert stored.needs_reauth is False
 
+    def test_failure_reason_is_not_repeated_twice(self, store):
+        record = make_record(minutes_ahead=-5)
+        store.put(record)
+
+        with pytest.raises(AuthError) as excinfo:
+            refresh_record(store, record, request=invalid_grant_endpoint())
+
+        # google-auth passes both a rendered message and the raw payload, which
+        # used to be concatenated into the same sentence twice.
+        assert str(excinfo.value).count("invalid_grant") == 1
+
     def test_failure_message_never_leaks_token_material(self, store):
         record = make_record(minutes_ahead=-5)
         store.put(record)
