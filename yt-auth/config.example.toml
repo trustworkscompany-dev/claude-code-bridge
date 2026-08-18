@@ -1,0 +1,25 @@
+# Copy to ~/.yt-auth/config.toml and edit. Every value here is optional, and
+# every value can be overridden by an environment variable.
+
+# Path to the Desktop-app OAuth client you downloaded from Google Cloud.
+# Environment override: YT_AUTH_CLIENT_SECRET
+client_secret = "~/.yt-auth/client_secret.json"
+
+# Scopes requested on the consent screen. Short names are expanded:
+#   upload      -> https://www.googleapis.com/auth/youtube.upload
+#   readonly    -> https://www.googleapis.com/auth/youtube.readonly
+#   youtube     -> https://www.googleapis.com/auth/youtube
+#   force-ssl   -> https://www.googleapis.com/auth/youtube.force-ssl
+# Full https:// scope URLs are accepted as written.
+# Environment override: YT_AUTH_SCOPES="upload,readonly"
+scopes = ["upload", "readonly", "youtube"]
+
+# Keyring service name that holds the Fernet key for credentials.enc.
+# Environment override: YT_AUTH_KEYRING_SERVICE
+keyring_service = "yt-auth"
+
+# Set to true only on a headless machine with no working keyring backend. The
+# Fernet key is then kept in a 0600 file at ~/.yt-auth/store.key, which is
+# weaker than the OS keyring because the key sits next to the data it protects.
+# Environment override: YT_AUTH_ALLOW_KEYFILE=1
+allow_keyfile = false
